@@ -1,0 +1,265 @@
+﻿<!DOCTYPE html>
+<html lang="ur">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Elite Walk POS - Ultimate Alert System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --wa-green: #075E54; --wa-light: #25D366; --white: #ffffff; --low-stock: #ffebee; }
+        body { font-family: 'Segoe UI', sans-serif; background: #111b21; margin: 0; padding: 0; color: #fff; }
+        .header { background: var(--wa-green); color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .app-container { max-width: 500px; margin: auto; padding: 15px; }
+        .card { background: var(--white); padding: 15px; border-radius: 12px; margin-bottom: 15px; color: #333; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .pass-container { position: relative; width: 100%; }
+        .pass-container i { position: absolute; right: 15px; top: 15px; cursor: pointer; color: #666; font-size: 18px; }
+        input { border: 1px solid #ddd; padding: 12px; border-radius: 8px; width: 100%; margin-bottom: 10px; font-size: 16px; box-sizing: border-box; }
+        .btn { cursor: pointer; border: none; padding: 14px; border-radius: 8px; font-weight: bold; width: 100%; margin-bottom: 5px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-main { background: var(--wa-green); color: white; }
+        .btn-wa { background: #25D366; color: white; }
+        .btn-save { background: #34b7f1; color: white; }
+        .btn-danger { background: #d32f2f; color: white; padding: 8px; border-radius: 5px; width: auto; }
+        .hidden { display: none !important; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: #fff; color: #333; border-radius: 8px; overflow: hidden; }
+        td, th { padding: 12px; border-top: 1px solid #eee; font-size: 14px; text-align: left; }
+        .warning-row { background-color: #ffcccc !important; color: #b71c1c !important; font-weight: bold; }
+        .logo-container { width: 100px; height: 100px; border-radius: 50%; border: 3px solid var(--wa-light); margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; background: #0b141a; }
+        .logo-container i { font-size: 50px; color: var(--wa-light); }
+    </style>
+</head>
+<body>
+
+<div id="loginScreen">
+    <div style="text-align: center; padding: 60px 20px;">
+        <div class="logo-container"><i class="fas fa-shoe-prints"></i></div>
+        <h1>ELITE WALK</h1>
+        <p>Design by Jugan Sial</p>
+    </div>
+    <div class="app-container" style="margin-top: -30px;">
+        <div class="card">
+            <div class="pass-container">
+                <input type="password" id="passInput" placeholder="Enter PIN">
+                <i class="fas fa-eye" id="togglePass" onclick="togglePassword('passInput', 'togglePass')"></i>
+            </div>
+            <button class="btn btn-main" onclick="handleLogin()">LOGIN</button>
+        </div>
+    </div>
+</div>
+
+<div id="appBody" class="hidden">
+    <div class="header">
+        <span id="displayRole">ELITE WALK</span>
+        <button onclick="toggleRoleSwitch()" style="background:transparent; border:1px solid white; color:white; border-radius:5px; padding: 5px 10px;">Switch</button>
+        <i class="fas fa-sign-out-alt" onclick="location.reload()"></i>
+    </div>
+    <div class="app-container">
+        
+        <div id="ownerStats" class="admin-only hidden">
+            <div class="grid">
+                <div class="card" style="border-left: 5px solid #34b7f1;"><small>Galla Cash</small><div id="statFund" style="font-weight:bold; font-size:18px;">Rs. 0</div></div>
+                <div class="card" style="border-left: 5px solid orange;"><small>Net Profit</small><div id="statProfit" style="font-weight:bold; font-size:18px;">Rs. 0</div></div>
+            </div>
+            <div class="card">
+                <h3>Management</h3>
+                <div class="grid">
+                    <button class="btn btn-wa" onclick="updateFund('add')">+ Cash</button>
+                    <button class="btn btn-save" style="background:#d32f2f;" onclick="updateFund('sub')">- Kharcha</button>
+                </div>
+                <div class="grid" style="margin-top:10px;">
+                    <button class="btn" style="background:#607d8b; color:white;" onclick="exportData()">BACKUP</button>
+                    <button class="btn" style="background:#607d8b; color:white;" onclick="document.getElementById('importFile').click()">RESTORE</button>
+                    <input type="file" id="importFile" class="hidden" accept=".json" onchange="importData(event)">
+                </div>
+                <button class="btn" style="background:#000; color:#fff; margin-top:10px;" onclick="resetProfit()">RESET PROFIT ONLY</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>New Sale</h3>
+            <input type="text" id="artSearch" placeholder="Art # (Search)" oninput="searchProduct()">
+            <input type="text" id="resName" readonly placeholder="Name">
+            <div class="grid"><input type="text" id="resSize" placeholder="Size"><input type="number" id="sellQty" value="1"></div>
+            <input type="number" id="sellPrice" placeholder="Price">
+            <div class="grid">
+                <button class="btn btn-save" onclick="processSale(false)"><i class="fas fa-save"></i> SAVE</button>
+                <button class="btn btn-wa" onclick="processSale(true)"><i class="fab fa-whatsapp"></i> WA BILL</button>
+            </div>
+        </div>
+
+        <div id="inventorySec" class="admin-only hidden">
+            <div class="card">
+                <h3>Add Stock</h3>
+                <input type="text" id="addArt" placeholder="Art #">
+                <input type="text" id="addName" placeholder="Name">
+                <div class="grid"><input type="number" id="addCost" placeholder="Cost"><input type="number" id="addPrice" placeholder="Sale"></div>
+                <div class="grid"><input type="text" id="addSize" placeholder="Size"><input type="number" id="addQty" placeholder="Qty"></div>
+                <button class="btn btn-main" onclick="addToStock()">ADD STOCK</button>
+            </div>
+        </div>
+
+        <div class="card"><h3>Inventory Status</h3><div id="stockTable" style="overflow-x:auto;"></div></div>
+    </div>
+</div>
+
+<script>
+    let CONFIG = {
+        stock: JSON.parse(localStorage.getItem('ew_stock')) || {},
+        profit: parseFloat(localStorage.getItem('ew_profit')) || 0,
+        funds: parseFloat(localStorage.getItem('ew_funds')) || 0
+    };
+
+    const KEYS = { owner: "elite99", staff: "elite123" };
+    let currentRole = "STAFF";
+
+    window.onload = () => { renderStock(); updateDisplayStats(); };
+
+    function togglePassword(inputId, iconId) {
+        const p = document.getElementById(inputId);
+        const i = document.getElementById(iconId);
+        if (p.type === "password") { p.type = "text"; i.classList.replace("fa-eye", "fa-eye-slash"); }
+        else { p.type = "password"; i.classList.replace("fa-eye-slash", "fa-eye"); }
+    }
+
+    function handleLogin() {
+        const pin = document.getElementById('passInput').value;
+        if(pin === KEYS.owner) setupUI("ADMIN");
+        else if (pin === KEYS.staff) setupUI("STAFF");
+        else alert("Ghalat PIN!");
+    }
+
+    function setupUI(role) {
+        currentRole = role;
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('appBody').classList.remove('hidden');
+        document.querySelectorAll('.admin-only').forEach(el => {
+            role === "ADMIN" ? el.classList.remove('hidden') : el.classList.add('hidden');
+        });
+        document.getElementById('displayRole').innerText = role === "ADMIN" ? "OWNER MODE" : "STAFF MODE";
+        renderStock();
+    }
+
+    function toggleRoleSwitch() {
+        if(currentRole === "ADMIN") setupUI("STAFF");
+        else {
+            const p = prompt("Owner PIN:");
+            if(p === KEYS.owner) setupUI("ADMIN");
+        }
+    }
+
+    function searchProduct() {
+        const item = CONFIG.stock[document.getElementById('artSearch').value.toUpperCase()];
+        if(item) {
+            document.getElementById('resName').value = item.name;
+            document.getElementById('sellPrice').value = item.price;
+            document.getElementById('resSize').value = item.size;
+        }
+    }
+
+    function processSale(isWhatsApp) {
+        const art = document.getElementById('artSearch').value.toUpperCase();
+        const qty = parseInt(document.getElementById('sellQty').value);
+        const price = parseFloat(document.getElementById('sellPrice').value);
+        const item = CONFIG.stock[art];
+
+        if(item && item.qty >= qty) {
+            item.qty -= qty;
+            const saleProfit = (price - item.cost) * qty;
+            CONFIG.profit += saleProfit; 
+            CONFIG.funds += (price * qty); 
+            saveData();
+
+            // Low Stock Alert After Sale
+            if(item.qty < 5) {
+                alert(`⚠️ LOW STOCK ALERT!\nArt: ${art} ka maal khatam hone wala hai. Sirf ${item.qty} reh gaye hain.`);
+            }
+
+            if(isWhatsApp) {
+                const phone = prompt("Customer Number:");
+                if(phone) window.open(`https://wa.me/${phone}?text=Elite Walk Receipt:%20Art:${art}%20Price:${price}`, '_blank');
+            }
+            alert("Sale Saved!");
+            ['artSearch', 'resName', 'resSize', 'sellQty', 'sellPrice'].forEach(id => document.getElementById(id).value = id==='sellQty'?"1":"");
+        } else alert("Stock issue!");
+    }
+
+    function updateFund(type) {
+        let amt = parseFloat(prompt("Raqam:"));
+        if(isNaN(amt)) return;
+        if(type === 'add') { CONFIG.funds += amt; } 
+        else { CONFIG.funds -= amt; CONFIG.profit -= amt; }
+        saveData();
+    }
+
+    function resetProfit() {
+        if(confirm("Munafa zero kar dein? (Galla zero nahi hoga)")) { CONFIG.profit = 0; saveData(); }
+    }
+
+    function addToStock() {
+        const art = document.getElementById('addArt').value.toUpperCase();
+        CONFIG.stock[art] = {
+            name: document.getElementById('addName').value,
+            cost: parseFloat(document.getElementById('addCost').value) || 0,
+            price: parseFloat(document.getElementById('addPrice').value) || 0,
+            size: document.getElementById('addSize').value,
+            qty: parseInt(document.getElementById('addQty').value) || 0
+        };
+        saveData();
+        alert("Stock Added!");
+        ['addArt', 'addName', 'addCost', 'addPrice', 'addSize', 'addQty'].forEach(id => document.getElementById(id).value = "");
+    }
+
+    function deleteItem(art) {
+        if(confirm(`Delete ${art}?`)) { delete CONFIG.stock[art]; saveData(); }
+    }
+
+    function exportData() {
+        const dataStr = JSON.stringify(CONFIG);
+        const blob = new Blob([dataStr], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = "Elite_Walk_Backup_" + new Date().toLocaleDateString() + ".json";
+        link.click();
+    }
+
+    function importData(event) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            CONFIG = JSON.parse(e.target.result);
+            saveData();
+            location.reload();
+        };
+        reader.readAsText(event.target.files[0]);
+    }
+
+    function saveData() {
+        localStorage.setItem('ew_stock', JSON.stringify(CONFIG.stock));
+        localStorage.setItem('ew_profit', CONFIG.profit);
+        localStorage.setItem('ew_funds', CONFIG.funds);
+        updateDisplayStats(); renderStock();
+    }
+
+    function updateDisplayStats() {
+        document.getElementById('statProfit').innerText = "Rs. " + CONFIG.profit.toLocaleString();
+        document.getElementById('statFund').innerText = "Rs. " + CONFIG.funds.toLocaleString();
+    }
+
+    function renderStock() {
+        let html = `<table><tr><th>Art</th><th>Qty</th><th>Price</th>${currentRole === 'ADMIN' ? '<th>Action</th>' : ''}</tr>`;
+        for(let key in CONFIG.stock) {
+            let item = CONFIG.stock[key];
+            // Alert logic: If qty < 5, apply 'warning-row' class
+            let rowClass = item.qty < 5 ? 'class="warning-row"' : '';
+            html += `<tr ${rowClass}>
+                <td><b>${key}</b></td>
+                <td>${item.qty} ${item.qty < 5 ? '⚠️' : ''}</td>
+                <td>${item.price}</td>
+                ${currentRole === 'ADMIN' ? `<td><button class="btn-danger" onclick="deleteItem('${key}')">X</button></td>` : ''}
+            </tr>`;
+        }
+        document.getElementById('stockTable').innerHTML = html + "</table>";
+    }
+</script>
+</body>
+</html>
